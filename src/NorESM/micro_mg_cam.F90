@@ -838,32 +838,24 @@ subroutine micro_mg_cam_init(pbuf2d)
 
    call addfld ('SLFXCLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
                 'Corrected area SLF times cloud fraction (all layers)')
-   call addfld ('SLFOLDXCLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
-                'Legacy area SLF times cloud fraction (all layers)')
    call addfld ('SLFMASSXCLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
                 'Cloud condensate mass SLF times cloud fraction (all layers)')
    call addfld ('CLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
                 'Cloud fraction weight for SLF (all layers)')
    call addfld ('SLFXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
                 'Corrected area SLF times cloud fraction (screened layers)')
-   call addfld ('SLFOLDXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
-                'Legacy area SLF times cloud fraction (screened layers)')
    call addfld ('SLFMASSXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
                 'Cloud condensate mass SLF times cloud fraction (screened layers)')
    call addfld ('CLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
                 'Cloud fraction weight for SLF (screened layers)')
    call addfld ('CT_SLFXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
-                'Corrected area SLF times cloud fraction (legacy cloud top)')
-   call addfld ('CT_SLFOLDXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
-                'Legacy area SLF times cloud fraction (legacy cloud top)')
+                'Corrected area SLF times cloud fraction (original cloud top)')
    call addfld ('CT_SLFMASSXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
-                'Cloud condensate mass SLF times cloud fraction (legacy cloud top)')
+                'Cloud condensate mass SLF times cloud fraction (original cloud top)')
    call addfld ('CT_CLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
-                'Cloud fraction weight for SLF (legacy cloud top)')
+                'Cloud fraction weight for SLF (original cloud top)')
    call addfld ('CTSTOP_SLFXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
                 'Corrected area SLF times cloud fraction (opaque-stop cloud top)')
-   call addfld ('CTSTOP_SLFOLDXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
-                'Legacy area SLF times cloud fraction (opaque-stop cloud top)')
    call addfld ('CTSTOP_SLFMASSXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
                 'Cloud condensate mass SLF times cloud fraction (opaque-stop cloud top)')
    call addfld ('CTSTOP_CLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
@@ -1258,19 +1250,15 @@ subroutine micro_mg_cam_init(pbuf2d)
 
       ! SLF OUTPUT !zsm, jks
    call add_default ('SLFXCLD_ISOTM_NONSIM', 1, ' ')
-   call add_default ('SLFOLDXCLD_ISOTM_NONSIM', 1, ' ')
    call add_default ('SLFMASSXCLD_ISOTM_NONSIM', 1, ' ')
    call add_default ('CLD_ISOTM_NONSIM', 1, ' ')
    call add_default ('SLFXCLD_ISOTM', 1, ' ')
-   call add_default ('SLFOLDXCLD_ISOTM', 1, ' ')
    call add_default ('SLFMASSXCLD_ISOTM', 1, ' ')
    call add_default ('CLD_ISOTM', 1, ' ')
    call add_default ('CT_SLFXCLD_ISOTM', 1, ' ')
-   call add_default ('CT_SLFOLDXCLD_ISOTM', 1, ' ')
    call add_default ('CT_SLFMASSXCLD_ISOTM', 1, ' ')
    call add_default ('CT_CLD_ISOTM', 1, ' ')
    call add_default ('CTSTOP_SLFXCLD_ISOTM', 1, ' ')
-   call add_default ('CTSTOP_SLFOLDXCLD_ISOTM', 1, ' ')
    call add_default ('CTSTOP_SLFMASSXCLD_ISOTM', 1, ' ')
    call add_default ('CTSTOP_CLD_ISOTM', 1, ' ')
 
@@ -1415,7 +1403,7 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
         mg_liq_props, mg_ice_props, avg_diameter, rhoi, rhosn, rhow, rhows, &
         qsmall, mincld
 
-   use slf_diagnostics, only: slf_column, slf_layer, slf_area, slf_old, slf_mass, slf_weight, &
+   use slf_diagnostics, only: slf_column, slf_layer, slf_area, slf_mass, slf_weight, &
                               slf_all, slf_screen, slf_top, slf_stop
    use micro_mg_data, only: MGPacker, MGPostProc, accum_null, accum_mean
 
@@ -1504,8 +1492,8 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    real(r8) :: cldtau(pcols,pver)
    real(r8) :: wgt
    type(slf_column) :: column_mask
-   real(r8) :: slf_sample(4,4)                        ! definition, sampling method
-   real(r8) :: slf_sum(pcols,nisotherms_mpc,4,4)
+   real(r8) :: slf_sample(3,4)                        ! definition, sampling method
+   real(r8) :: slf_sum(pcols,nisotherms_mpc,3,4)
    real(r8), parameter :: abarl = 2.817e-02_r8 ! A coefficient for extinction optical depth
    real(r8), parameter :: bbarl = 1.305_r8 ! b coefficient for extinction optical depth
    real(r8), parameter :: abari = 3.448e-03_r8 ! A coefficient for extinction optical depth
@@ -1757,8 +1745,6 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    real(r8), target :: packed_rel(mgncol,nlev)
    real(r8), target :: packed_rei(mgncol,nlev)
    real(r8), target :: packed_sadice(mgncol,nlev)
-   real(r8), target :: sadliq_old(state%psetcols,pver)
-   real(r8), target :: packed_sadliq_old(mgncol,nlev)
    real(r8), target :: packed_sadliq(mgncol,nlev) !zsm, jks
    real(r8), target :: packed_sadsnow(mgncol,nlev)
    real(r8), target :: packed_lambdac(mgncol,nlev)
@@ -2446,10 +2432,6 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
         accum_method=accum_null)
    call post_proc%add_field(p(sadliq), p(packed_sadliq), &
         accum_method=accum_null)                            !zsm, jks
-   sadliq_old = 0._r8
-   if (micro_mg_version == 2) then
-      call post_proc%add_field(p(sadliq_old), p(packed_sadliq_old), accum_method=accum_null)
-   end if
    call post_proc%add_field(p(sadsnow), p(packed_sadsnow), &
         accum_method=accum_null)
    call post_proc%add_field(p(lambdac), p(packed_lambdac), &
@@ -2580,7 +2562,7 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
                  packed_qrtend,          packed_qstend,          &
                  packed_nrtend,          packed_nstend,          &
                  packed_rel,     rel_fn_dum,     packed_rei,     &
-                 packed_sadice, packed_sadliq, packed_sadliq_old, packed_sadsnow, &
+                 packed_sadice, packed_sadliq,  packed_sadsnow,  & !zsm, jks
                  packed_prect,           packed_preci,           &
                  packed_nevapr,          packed_evapsnow,        &
                  packed_am_evp_st,                               &
@@ -3375,7 +3357,7 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    ! Written by I Tan & M Komurcu as used in Komurcu et al JGR 2014
    ! Bug fixes & modifications by Z S McGraw, Added to NorESM 111119 jks.
    !
-   ! The three fractions share one weight per sampling method. Average
+   ! The two fractions share one weight per sampling method. Average
    ! the weighted numerators and weights separately on history tape 1.
    slf_sum = 0._r8
    sadliqxcld_isotm                  = 0._r8
@@ -3408,7 +3390,7 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
       column_mask = slf_column()
       do k=top_lev,pver
          call slf_layer(column_mask, cld(i,k), icimrst(i,k)+icwmrst(i,k), cldtau(i,k), &
-                        state_loc%t(i,k), sadliq_old(i,k), sadliq_grid(i,k), sadice_grid(i,k), &
+                        state_loc%t(i,k), sadliq_grid(i,k), sadice_grid(i,k), &
                         max(0._r8,state_loc%q(i,k,ixcldliq)), max(0._r8,state_loc%q(i,k,ixcldice)), &
                         isotherms_mpc_bounds, slfbins_bounds, slf_sample, t, s)
          if (s == 0) cycle
@@ -3563,19 +3545,15 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
 
    !SLF output - print to history files !zsm, jks
    call outfld('SLFXCLD_ISOTM_NONSIM', slf_sum(:,:,slf_area,slf_all), pcols, lchnk)
-   call outfld('SLFOLDXCLD_ISOTM_NONSIM', slf_sum(:,:,slf_old,slf_all), pcols, lchnk)
    call outfld('SLFMASSXCLD_ISOTM_NONSIM', slf_sum(:,:,slf_mass,slf_all), pcols, lchnk)
    call outfld('CLD_ISOTM_NONSIM', slf_sum(:,:,slf_weight,slf_all), pcols, lchnk)
    call outfld('SLFXCLD_ISOTM', slf_sum(:,:,slf_area,slf_screen), pcols, lchnk)
-   call outfld('SLFOLDXCLD_ISOTM', slf_sum(:,:,slf_old,slf_screen), pcols, lchnk)
    call outfld('SLFMASSXCLD_ISOTM', slf_sum(:,:,slf_mass,slf_screen), pcols, lchnk)
    call outfld('CLD_ISOTM', slf_sum(:,:,slf_weight,slf_screen), pcols, lchnk)
    call outfld('CT_SLFXCLD_ISOTM', slf_sum(:,:,slf_area,slf_top), pcols, lchnk)
-   call outfld('CT_SLFOLDXCLD_ISOTM', slf_sum(:,:,slf_old,slf_top), pcols, lchnk)
    call outfld('CT_SLFMASSXCLD_ISOTM', slf_sum(:,:,slf_mass,slf_top), pcols, lchnk)
    call outfld('CT_CLD_ISOTM', slf_sum(:,:,slf_weight,slf_top), pcols, lchnk)
    call outfld('CTSTOP_SLFXCLD_ISOTM', slf_sum(:,:,slf_area,slf_stop), pcols, lchnk)
-   call outfld('CTSTOP_SLFOLDXCLD_ISOTM', slf_sum(:,:,slf_old,slf_stop), pcols, lchnk)
    call outfld('CTSTOP_SLFMASSXCLD_ISOTM', slf_sum(:,:,slf_mass,slf_stop), pcols, lchnk)
    call outfld('CTSTOP_CLD_ISOTM', slf_sum(:,:,slf_weight,slf_stop), pcols, lchnk)
 

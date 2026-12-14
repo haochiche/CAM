@@ -5,7 +5,7 @@ module slf_diagnostics
   implicit none
   private
 
-  integer, parameter, public :: slf_area=1, slf_old=2, slf_mass=3, slf_weight=4
+  integer, parameter, public :: slf_area=1, slf_mass=2, slf_weight=3
   integer, parameter, public :: slf_all=1, slf_screen=2, slf_top=3, slf_stop=4
   type, public :: slf_column
      logical :: visible=.true., searching=.true., searching_stop=.true.
@@ -14,27 +14,33 @@ module slf_diagnostics
 
 contains
 
-  pure real(r8) function liquid_surface_density(projected, rho)
-    ! Projected area (m2/kg) to full droplet area per volume (cm2/cm3).
-    real(r8), intent(in) :: projected, rho
-    liquid_surface_density = 4._r8 * rho * 1.e-2_r8 * projected
+  pure real(r8) function liquid_surface_density(nc, mu, lambda, rho)
+    ! Full spherical area pi*D^2 integrated over the MG2 gamma size distribution.
+    ! E[D^2] = (mu+1)*(mu+2)/lambda^2. Nc is per kg, lambda in m^-1.
+    real(r8), intent(in) :: nc, mu, lambda, rho
+    real(r8), parameter :: pi = acos(-1._r8)
+    liquid_surface_density = 0._r8
+    if (lambda > 0._r8) then
+       ! rho converts to m^2/m^3 and 1.e-2 converts to cm^2/cm^3.
+       liquid_surface_density = pi * nc * (mu+1._r8) * (mu+2._r8) * rho * 1.e-2_r8 / lambda**2
+    end if
   end function liquid_surface_density
 
-  pure subroutine slf_layer(column, cloud, in_cloud, tau, temp, aold, al, ai, ql, qi, &
+  pure subroutine slf_layer(column, cloud, in_cloud, tau, temp, al, ai, ql, qi, &
                             tbounds, sbounds, sample, tbin, sbin)
     type(slf_column), intent(inout) :: column
-    real(r8), intent(in) :: cloud, in_cloud, tau, temp, aold, al, ai, ql, qi
+    real(r8), intent(in) :: cloud, in_cloud, tau, temp, al, ai, ql, qi
     real(r8), intent(in) :: tbounds(:,:), sbounds(:,:)
-    real(r8), intent(out) :: sample(4,4)
+    real(r8), intent(out) :: sample(3,4)
     integer, intent(out) :: tbin, sbin
     logical :: take(4), candidate
-    real(r8) :: fraction(4)
+    real(r8) :: fraction(3)
     integer :: j
 
     sample = 0._r8
     tbin = 0
     sbin = 0
-    ! Preserve the legacy comparison literals and eligibility test.
+    ! Preserve the original comparison literals and eligibility test.
     if (.not. (cloud > 0.01 .and. in_cloud > 1.e-7_r8)) return
 
     ! Choose tops BEFORE temperature binning. An opaque layer is included
@@ -48,12 +54,11 @@ contains
     if (candidate) column%searching = .false.
     if (candidate .or. tau >= 3._r8) column%searching_stop = .false.
 
-    ! Use the same support for all ratios. Never divide by missing condensate.
-    if (.not. all(ieee_is_finite([aold,al,ai,ql,qi]))) return
-    if (min(aold,al,ai,ql,qi) < 0._r8) return
-    if (min(al+ai,aold+ai,ql+qi) <= 0._r8) return
+    ! Use the same support for both ratios. Never divide by missing condensate.
+    if (.not. all(ieee_is_finite([al,ai,ql,qi]))) return
+    if (min(al,ai,ql,qi) < 0._r8) return
+    if (min(al+ai,ql+qi) <= 0._r8) return
     fraction(slf_area) = al/(al+ai)
-    fraction(slf_old) = aold/(aold+ai)
     fraction(slf_mass) = ql/(ql+qi)
     fraction(slf_weight) = 1._r8
     do j=1,4
