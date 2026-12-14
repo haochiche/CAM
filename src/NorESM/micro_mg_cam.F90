@@ -626,7 +626,7 @@ subroutine micro_mg_cam_register
    end do
 
    call add_hist_coord('isotherms_mpc', nisotherms_mpc, 'mixed-phase cloud isotherms (data within 1.0C)',  &
-           'C', isotherms_mpc_midpoints, bounds_name='isotherms_mpc_bounds', bounds=isotherms_mpc_bounds)
+           'K', isotherms_mpc_midpoints, bounds_name='isotherms_mpc_bounds', bounds=isotherms_mpc_bounds)
 
    slfbins_midpoints   = (/ 5.e-31_r8, .00005_r8, .00055_r8, .0055_r8, .055_r8, .5_r8, &
                             .945_r8, .9945_r8, .99945_r8, .99995_r8,       1._r8-5.e-31 /)
@@ -636,7 +636,7 @@ subroutine micro_mg_cam_register
                             .99_r8,  .999_r8,  .9999_r8,  1._r8-1.e-30_r8, 1._r8 /)
 
    call add_hist_coord('slfbins', nslfbins, 'supercooled liquid fraction bins',  &
-           'C', slfbins_midpoints, bounds_name='slfbins_bounds', bounds=slfbins_bounds)
+           '1', slfbins_midpoints, bounds_name='slfbins_bounds', bounds=slfbins_bounds)
 
    precipbins_bounds(1,1) = 0._r8
    precipbins_bounds(2,1) = 1.e-3_r8
@@ -836,22 +836,48 @@ subroutine micro_mg_cam_init(pbuf2d)
 
    ! Define new variables
 
-   call addfld ('SLFXCLD_ISOTM',        (/'isotherms_mpc'/), 'A', ' ', 'Mean supercooled liquid fraction near isotherm * CLD_ISOTM (discard below thick cloud)' )
-   call addfld ('SADLIQXCLD_ISOTM',     (/'isotherms_mpc'/), 'A', ' ', 'Mean droplet surface area density near isotherm * CLD_ISOTM (discard below thick cloud)')
-   call addfld ('SADICEXCLD_ISOTM',     (/'isotherms_mpc'/), 'A', ' ', 'Mean ice surface area density near isotherm * CLD_ISOTM (discard below thick cloud)'    )
+   call addfld ('SLFXCLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
+                'Corrected area SLF times cloud fraction (all layers)')
+   call addfld ('SLFOLDXCLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
+                'Legacy area SLF times cloud fraction (all layers)')
+   call addfld ('SLFMASSXCLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud condensate mass SLF times cloud fraction (all layers)')
+   call addfld ('CLD_ISOTM_NONSIM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud fraction weight for SLF (all layers)')
+   call addfld ('SLFXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Corrected area SLF times cloud fraction (screened layers)')
+   call addfld ('SLFOLDXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Legacy area SLF times cloud fraction (screened layers)')
+   call addfld ('SLFMASSXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud condensate mass SLF times cloud fraction (screened layers)')
+   call addfld ('CLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud fraction weight for SLF (screened layers)')
+   call addfld ('CT_SLFXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Corrected area SLF times cloud fraction (legacy cloud top)')
+   call addfld ('CT_SLFOLDXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Legacy area SLF times cloud fraction (legacy cloud top)')
+   call addfld ('CT_SLFMASSXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud condensate mass SLF times cloud fraction (legacy cloud top)')
+   call addfld ('CT_CLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud fraction weight for SLF (legacy cloud top)')
+   call addfld ('CTSTOP_SLFXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Corrected area SLF times cloud fraction (opaque-stop cloud top)')
+   call addfld ('CTSTOP_SLFOLDXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Legacy area SLF times cloud fraction (opaque-stop cloud top)')
+   call addfld ('CTSTOP_SLFMASSXCLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud condensate mass SLF times cloud fraction (opaque-stop cloud top)')
+   call addfld ('CTSTOP_CLD_ISOTM', (/'isotherms_mpc'/), 'A', '1', &
+                'Cloud fraction weight for SLF (opaque-stop cloud top)')
+
+   call addfld ('SADLIQXCLD_ISOTM',     (/'isotherms_mpc'/), 'A', 'cm2/cm3', 'Mean droplet surface area density near isotherm * CLD_ISOTM (discard below thick cloud)')
+   call addfld ('SADICEXCLD_ISOTM',     (/'isotherms_mpc'/), 'A', 'cm2/cm3', 'Mean ice surface area density near isotherm * CLD_ISOTM (discard below thick cloud)'    )
    call addfld ('BERGOXCLD_ISOTM',      (/'isotherms_mpc'/), 'A', ' ', 'Mean BERGO near isotherm * CLD_ISOTM (discard below thick cloud)'                       )
    call addfld ('BERGSOXCLD_ISOTM',     (/'isotherms_mpc'/), 'A', ' ', 'Mean BERGSO near isotherm * CLD_ISOTM (discard below thick cloud)'                      )
-   call addfld ('CLD_ISOTM' ,           (/'isotherms_mpc'/), 'A', ' ', 'Total cloud fraction near isotherm (discard below thick cloud)'                         )
 
-   call addfld ('CT_SLFXCLD_ISOTM',        (/'isotherms_mpc'/), 'A', ' ', 'Mean cloudtop supercooled liquid fraction near isotherm * CLD_ISOTM (discard below thick cloud)' ) ! jks
-   call addfld ('CT_CLD_ISOTM' ,           (/'isotherms_mpc'/), 'A', ' ', 'Total cloudtop cloud fraction near isotherm (discard below thick cloud)'                         ) ! jks
-
-   call addfld ('SLFXCLD_ISOTM_NONSIM',        (/'isotherms_mpc'/), 'A', ' ', 'Mean supercooled liquid fraction near isotherm * CLD_ISOTM_NONSIM' )
-   call addfld ('SADLIQXCLD_ISOTM_NONSIM',     (/'isotherms_mpc'/), 'A', ' ', 'Mean droplet surface area density near isotherm * CLD_ISOTM_NONSIM')
-   call addfld ('SADICEXCLD_ISOTM_NONSIM',     (/'isotherms_mpc'/), 'A', ' ', 'Mean ice surface area density near isotherm * CLD_ISOTM_NONSIM'    )
+   call addfld ('SADLIQXCLD_ISOTM_NONSIM',     (/'isotherms_mpc'/), 'A', 'cm2/cm3', 'Mean droplet surface area density near isotherm * CLD_ISOTM_NONSIM')
+   call addfld ('SADICEXCLD_ISOTM_NONSIM',     (/'isotherms_mpc'/), 'A', 'cm2/cm3', 'Mean ice surface area density near isotherm * CLD_ISOTM_NONSIM'    )
    call addfld ('BERGOXCLD_ISOTM_NONSIM',      (/'isotherms_mpc'/), 'A', ' ', 'Mean BERGO near isotherm * CLD_ISOTM_NONSIM'                       )
    call addfld ('BERGSOXCLD_ISOTM_NONSIM',     (/'isotherms_mpc'/), 'A', ' ', 'Mean BERGSO near isotherm * CLD_ISOTM_NONSIM'                      )
-   call addfld ('CLD_ISOTM_NONSIM' ,           (/'isotherms_mpc'/), 'A', ' ', 'Total cloud fraction near isotherm'                                )
 
    call addfld ('CLD_SLF',        (/'slfbins'/),                       'A', ' ', 'Total cloud fraction in SLF bin (discard below thick cloud)'              )
    call addfld ('CLD_ISOTM_SLF',  (/'isotherms_mpc','slfbins'/),       'A', ' ', 'Total cloud fraction in SLF bin near isotherm (discard below thick cloud)')
@@ -917,7 +943,7 @@ subroutine micro_mg_cam_init(pbuf2d)
    call addfld ('NIMELTO  ',(/ 'lev' /), 'A', '1/kg/s  ', 'NI tendency melting'                  )
    call addfld ('NHOMOO   ',(/ 'lev' /), 'A', '1/kg/s  ', 'NC tendency homogeneous freezing'     )
    call addfld ('NIHOMOO  ',(/ 'lev' /), 'A', '1/kg/s  ', 'NI tendency homogeneous freezing'     )
-   call addfld ('NSACWIO  ',(/ 'lev' /), 'A', '1/kg/s  ', 'NI tendency from HM'                  )
+   call addfld ('NSACWIO  ',(/ 'lev' /), 'A', '1/kg/s  ', 'Cloud ice number tendency from secondary ice production (RaFSIP or HM)'                  )
    call addfld ('NSUBIO   ',(/ 'lev' /), 'A', '1/kg/s  ', 'NI tendency evaporation'              )
    call addfld ('NPRCIO   ',(/ 'lev' /), 'A', '1/kg/s  ', 'NI tendency autoconversion snow'      )
    call addfld ('NPRAIO   ',(/ 'lev' /), 'A', '1/kg/s  ', 'NI tendency accretion snow'           )
@@ -1231,22 +1257,32 @@ subroutine micro_mg_cam_init(pbuf2d)
    end if
 
       ! SLF OUTPUT !zsm, jks
-   call add_default ('SLFXCLD_ISOTM',        1, ' ')
+   call add_default ('SLFXCLD_ISOTM_NONSIM', 1, ' ')
+   call add_default ('SLFOLDXCLD_ISOTM_NONSIM', 1, ' ')
+   call add_default ('SLFMASSXCLD_ISOTM_NONSIM', 1, ' ')
+   call add_default ('CLD_ISOTM_NONSIM', 1, ' ')
+   call add_default ('SLFXCLD_ISOTM', 1, ' ')
+   call add_default ('SLFOLDXCLD_ISOTM', 1, ' ')
+   call add_default ('SLFMASSXCLD_ISOTM', 1, ' ')
+   call add_default ('CLD_ISOTM', 1, ' ')
+   call add_default ('CT_SLFXCLD_ISOTM', 1, ' ')
+   call add_default ('CT_SLFOLDXCLD_ISOTM', 1, ' ')
+   call add_default ('CT_SLFMASSXCLD_ISOTM', 1, ' ')
+   call add_default ('CT_CLD_ISOTM', 1, ' ')
+   call add_default ('CTSTOP_SLFXCLD_ISOTM', 1, ' ')
+   call add_default ('CTSTOP_SLFOLDXCLD_ISOTM', 1, ' ')
+   call add_default ('CTSTOP_SLFMASSXCLD_ISOTM', 1, ' ')
+   call add_default ('CTSTOP_CLD_ISOTM', 1, ' ')
+
    call add_default ('SADLIQXCLD_ISOTM',     1, ' ')
    call add_default ('SADICEXCLD_ISOTM',     1, ' ')
    call add_default ('BERGOXCLD_ISOTM',      1, ' ')
    call add_default ('BERGSOXCLD_ISOTM',     1, ' ')
-   call add_default ('CLD_ISOTM',            1, ' ')
 
-   call add_default ('CT_SLFXCLD_ISOTM',        1, ' ')
-   call add_default ('CT_CLD_ISOTM',            1, ' ')
-
-   call add_default ('SLFXCLD_ISOTM_NONSIM',        1, ' ')
    call add_default ('SADLIQXCLD_ISOTM_NONSIM',     1, ' ')
    call add_default ('SADICEXCLD_ISOTM_NONSIM',     1, ' ')
    call add_default ('BERGOXCLD_ISOTM_NONSIM',      1, ' ')
    call add_default ('BERGSOXCLD_ISOTM_NONSIM',     1, ' ')
-   call add_default ('CLD_ISOTM_NONSIM',            1, ' ')
 
    call add_default ('CLD_SLF',                      1, ' ')
    call add_default ('CLD_ISOTM_SLF',                1, ' ')
@@ -1379,6 +1415,8 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
         mg_liq_props, mg_ice_props, avg_diameter, rhoi, rhosn, rhow, rhows, &
         qsmall, mincld
 
+   use slf_diagnostics, only: slf_column, slf_layer, slf_area, slf_old, slf_mass, slf_weight, &
+                              slf_all, slf_screen, slf_top, slf_stop
    use micro_mg_data, only: MGPacker, MGPostProc, accum_null, accum_mean
 
    use micro_mg1_0, only: micro_mg_tend1_0 => micro_mg_tend
@@ -1440,22 +1478,15 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    real(r8), pointer :: des(:,:)          ! Snow effective diameter (m)
 
       ! SLF Calculation - define new variables, etc !zsm, jks
-   real(r8) :: slfxcld_isotm(pcols,nisotherms_mpc)
    real(r8) :: sadliqxcld_isotm(pcols,nisotherms_mpc)
    real(r8) :: sadicexcld_isotm(pcols,nisotherms_mpc)
    real(r8) :: bergoxcld_isotm(pcols,nisotherms_mpc)
    real(r8) :: bergsoxcld_isotm(pcols,nisotherms_mpc)
-   real(r8) :: cld_isotm(pcols,nisotherms_mpc)
 
-   real(r8) :: ct_slfxcld_isotm(pcols,nisotherms_mpc) ! jks
-   real(r8) :: ct_cld_isotm(pcols,nisotherms_mpc) ! jks
-
-   real(r8) :: slfxcld_isotm_nonsim(pcols,nisotherms_mpc)
    real(r8) :: sadliqxcld_isotm_nonsim(pcols,nisotherms_mpc)
    real(r8) :: sadicexcld_isotm_nonsim(pcols,nisotherms_mpc)
    real(r8) :: bergoxcld_isotm_nonsim(pcols,nisotherms_mpc)
    real(r8) :: bergsoxcld_isotm_nonsim(pcols,nisotherms_mpc)
-   real(r8) :: cld_isotm_nonsim(pcols,nisotherms_mpc)
 
    real(r8) :: cld_slf(pcols,nslfbins)
    real(r8) :: cld_isotm_slf(pcols,nisotherms_mpc,nslfbins)
@@ -1472,8 +1503,9 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
 
    real(r8) :: cldtau(pcols,pver)
    real(r8) :: wgt
-   logical :: calioptest(pcols)
-   logical :: cloudtoptest ! jks cloudtop boolean
+   type(slf_column) :: column_mask
+   real(r8) :: slf_sample(4,4)                        ! definition, sampling method
+   real(r8) :: slf_sum(pcols,nisotherms_mpc,4,4)
    real(r8), parameter :: abarl = 2.817e-02_r8 ! A coefficient for extinction optical depth
    real(r8), parameter :: bbarl = 1.305_r8 ! b coefficient for extinction optical depth
    real(r8), parameter :: abari = 3.448e-03_r8 ! A coefficient for extinction optical depth
@@ -1725,6 +1757,8 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    real(r8), target :: packed_rel(mgncol,nlev)
    real(r8), target :: packed_rei(mgncol,nlev)
    real(r8), target :: packed_sadice(mgncol,nlev)
+   real(r8), target :: sadliq_old(state%psetcols,pver)
+   real(r8), target :: packed_sadliq_old(mgncol,nlev)
    real(r8), target :: packed_sadliq(mgncol,nlev) !zsm, jks
    real(r8), target :: packed_sadsnow(mgncol,nlev)
    real(r8), target :: packed_lambdac(mgncol,nlev)
@@ -2412,6 +2446,10 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
         accum_method=accum_null)
    call post_proc%add_field(p(sadliq), p(packed_sadliq), &
         accum_method=accum_null)                            !zsm, jks
+   sadliq_old = 0._r8
+   if (micro_mg_version == 2) then
+      call post_proc%add_field(p(sadliq_old), p(packed_sadliq_old), accum_method=accum_null)
+   end if
    call post_proc%add_field(p(sadsnow), p(packed_sadsnow), &
         accum_method=accum_null)
    call post_proc%add_field(p(lambdac), p(packed_lambdac), &
@@ -2542,7 +2580,7 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
                  packed_qrtend,          packed_qstend,          &
                  packed_nrtend,          packed_nstend,          &
                  packed_rel,     rel_fn_dum,     packed_rei,     &
-                 packed_sadice, packed_sadliq,  packed_sadsnow,  & !zsm, jks
+                 packed_sadice, packed_sadliq, packed_sadliq_old, packed_sadsnow, &
                  packed_prect,           packed_preci,           &
                  packed_nevapr,          packed_evapsnow,        &
                  packed_am_evp_st,                               &
@@ -2737,6 +2775,7 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    ! Note that 'iclwp, iciwp' are used for radiation computation. !
    ! ------------------------------------------------------------ !
 
+   cldtau = 0._r8
    icinc = 0._r8
    icwnc = 0._r8
    iciwpst = 0._r8
@@ -3336,30 +3375,18 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    ! Written by I Tan & M Komurcu as used in Komurcu et al JGR 2014
    ! Bug fixes & modifications by Z S McGraw, Added to NorESM 111119 jks.
    !
-   ! Averages Supercooled Liquid Fraction (SLF) between all
-   ! occurences of clouds on isotherms (-10C,-15C,-20C,
-   ! -25C,-30C,-35C) EXCEPT where hidden below dense cloud
-   ! (OD>3.0), for comparison with CALIOP observations as in
-   ! Tan et al Science 2015
-   !
-   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-   slfxcld_isotm                     = 0._r8
+   ! The three fractions share one weight per sampling method. Average
+   ! the weighted numerators and weights separately on history tape 1.
+   slf_sum = 0._r8
    sadliqxcld_isotm                  = 0._r8
    sadicexcld_isotm                  = 0._r8
    bergoxcld_isotm                   = 0._r8
    bergsoxcld_isotm                  = 0._r8
-   cld_isotm                         = 0._r8
 
-   ct_slfxcld_isotm                  = 0._r8 ! jks
-   ct_cld_isotm                      = 0._r8 ! jks
-
-   slfxcld_isotm_nonsim              = 0._r8
    sadliqxcld_isotm_nonsim           = 0._r8
    sadicexcld_isotm_nonsim           = 0._r8
    bergoxcld_isotm_nonsim            = 0._r8
    bergsoxcld_isotm_nonsim           = 0._r8
-   cld_isotm_nonsim                  = 0._r8
 
    cld_slf                           = 0._r8
    cld_isotm_slf                     = 0._r8
@@ -3374,108 +3401,35 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    precipbinrate_cc                  = 0._r8
    precipbinrate_ct                  = 0._r8
 
-   ! Calculate variables without accounting for satellite limitations below
-   ! thick clouds
+   ! Evaluate once per post-MG2 layer, top down. The screening criterion
+   ! uses the original in-cloud quantities. Mass SLF uses grid-box cloud
+   ! water and ice only, without precipitation or the in-cloud clipping.
    do i=1,ncol
-    do k=1,pver
-     if (cld(i,k).gt.0.01 .and. (icimrst(i,k)+icwmrst(i,k)).gt.1.e-7_r8) then
-
-         do t=1,nisotherms_mpc
-          if ((state_loc%t(i,k).gt.isotherms_mpc_bounds(1,t)).and.(state_loc%t(i,k).le.isotherms_mpc_bounds(2,t))) then
-             slfxcld_isotm_nonsim(i,t)        = slfxcld_isotm_nonsim(i,t) + sadliq_grid(i,k)/(sadliq_grid(i,k)+sadice_grid(i,k)) * cld(i,k)
-             sadliqxcld_isotm_nonsim(i,t)     = sadliqxcld_isotm_nonsim(i,t) + sadliq_grid(i,k) * cld(i,k)
-             sadicexcld_isotm_nonsim(i,t)     = sadicexcld_isotm_nonsim(i,t) + sadice_grid(i,k) * cld(i,k)
-             bergoxcld_isotm_nonsim(i,t)      = bergoxcld_isotm_nonsim(i,t) + bergo_grid(i,k) * cld(i,k)
-             bergsoxcld_isotm_nonsim(i,t)     = bergsoxcld_isotm_nonsim(i,t) + bergso_grid(i,k) * cld(i,k)
-             cld_isotm_nonsim(i,t)            = cld_isotm_nonsim(i,t) + cld(i,k)
-          endif ! loose temperature conditional
-         end do
-
-         ! output binned by supercooled liquid fraction
-         do s=1,nslfbins
-          if ((sadliq_grid(i,k)/(sadliq_grid(i,k)+sadice_grid(i,k)).ge.slfbins_bounds(1,s)).and.(sadliq_grid(i,k)/(sadliq_grid(i,k)+sadice_grid(i,k)).le.slfbins_bounds(2,s))) then
-             cld_slf_nonsim(i,s) = cld_slf_nonsim(i,s) + cld(i,k)
-
-             do t=1,nisotherms_mpc
-              if ((state_loc%t(i,k).gt.isotherms_mpc_bounds(1,t)).and.(state_loc%t(i,k).le.isotherms_mpc_bounds(2,t))) then
-                cld_isotm_slf_nonsim(i,t,s) = cld_isotm_slf_nonsim(i,t,s) + cld(i,k)
-              end if ! loose temperature conditional
-             end do
-          endif
-         end do
-
-     endif ! cld fract and mr conditional
-    enddo ! i, k loops
-   enddo ! i, k loops
-
-   ! Calculate variables to match CALIOP (discard instances below thick cloud)
-
-   do i=1,ncol
-     calioptest(i)=.true.
-   enddo
-
-   do i=1,ncol
-    do k=1,pver
-     if (cld(i,k).gt.0.01 .and. (icimrst(i,k)+icwmrst(i,k)).gt.1.e-7_r8) then
-       if (calioptest(i)) then
-         if (cldtau(i,k).gt.3.0) calioptest(i)=.false.
-
-         do t=1,nisotherms_mpc
-          if ((state_loc%t(i,k).gt.isotherms_mpc_bounds(1,t)).and.(state_loc%t(i,k).le.isotherms_mpc_bounds(2,t))) then
-             slfxcld_isotm(i,t)        = slfxcld_isotm(i,t) + sadliq_grid(i,k)/(sadliq_grid(i,k)+sadice_grid(i,k)) * cld(i,k)
-             sadliqxcld_isotm(i,t)     = sadliqxcld_isotm(i,t) + sadliq_grid(i,k) * cld(i,k)
-             sadicexcld_isotm(i,t)     = sadicexcld_isotm(i,t) + sadice_grid(i,k) * cld(i,k)
-             bergoxcld_isotm(i,t)      = bergoxcld_isotm(i,t) + bergo_grid(i,k) * cld(i,k)
-             bergsoxcld_isotm(i,t)     = bergsoxcld_isotm(i,t) + bergso_grid(i,k) * cld(i,k)
-             cld_isotm(i,t)            = cld_isotm(i,t) + cld(i,k)
-          endif ! loose temperature conditional
-         end do
-
-         ! output binned by supercooled liquid fraction
-         do s=1,nslfbins
-          if ((sadliq_grid(i,k)/(sadliq_grid(i,k)+sadice_grid(i,k)).ge.slfbins_bounds(1,s)).and.(sadliq_grid(i,k)/(sadliq_grid(i,k)+sadice_grid(i,k)).le.slfbins_bounds(2,s))) then
-             cld_slf(i,s) = cld_slf(i,s) + cld(i,k)
-
-             do t=1,nisotherms_mpc
-              if ((state_loc%t(i,k).gt.(isotherms_mpc_bounds(1,t)-2.5_r8)).and.(state_loc%t(i,k).le.(isotherms_mpc_bounds(2,t)+2.5_r8))) then
-                cld_isotm_slf(i,t,s) = cld_isotm_slf(i,t,s) + cld(i,k)
-              end if ! loose temperature conditional
-             end do
-          endif
-         end do
-
-       endif ! cld opt thickness conditional
-     endif ! cld fract and mr conditional
-    enddo ! i, k loops
-   enddo ! i, k loops
-
-!##############################
-!## Cloudtop SLF Calculation ## ! jks 121919
-!##############################
-! to-do: declare output variables cloudtopslf and cloudtopCLD_isotm and parameter cloudtoptest 
-
-   do i=1,ncol ! grid box iteration
-      cloudtoptest=.true. ! reset cloudtop boolean for each new grid
-      do k=1,pver ! vertical layer iteration
-         if (cloudtoptest) then ! cloudtop test conditional
-            if (cldtau(i,k).gt.0.3 .and. cldtau(i,k).lt.3.0) then ! Cloud optical thickness range for which we trust obs
-               if (cld(i,k).gt.0.01 .and. (icimrst(i,k)+icwmrst(i,k)).gt.1.e-7_r8) then ! cld fract and mr conditional
-                  cloudtoptest=.false. ! cloudtop found for this grid, move to the next
-                  do t=1,nisotherms_mpc ! bin the following variables by isotherm
-                     if ((state_loc%t(i,k).gt.isotherms_mpc_bounds(1,t)).and.(state_loc%t(i,k).le.isotherms_mpc_bounds(2,t))) then
-                        ct_slfxcld_isotm(i,t)   = ct_slfxcld_isotm(i,t) + sadliq_grid(i,k)/(sadliq_grid(i,k)+sadice_grid(i,k)) * cld(i,k)
-                        ct_cld_isotm(i,t)       = ct_cld_isotm(i,t) + cld(i,k) ! why add and not just label the variable (only one iter)
-                     end if ! loose temperature conditional
-                  end do ! isotherm bin iteration
-               end if ! cld fract and mr conditional
-            end if ! Cloud optical thickness conditional
-         end if ! cloudtop test conditional
-      end do ! vertical layer iteration
-   end do ! grid box iteration 
-
-!##################################
-!## End Cloudtop SLF Calculation ##
-!##################################
+      column_mask = slf_column()
+      do k=top_lev,pver
+         call slf_layer(column_mask, cld(i,k), icimrst(i,k)+icwmrst(i,k), cldtau(i,k), &
+                        state_loc%t(i,k), sadliq_old(i,k), sadliq_grid(i,k), sadice_grid(i,k), &
+                        max(0._r8,state_loc%q(i,k,ixcldliq)), max(0._r8,state_loc%q(i,k,ixcldice)), &
+                        isotherms_mpc_bounds, slfbins_bounds, slf_sample, t, s)
+         if (s == 0) cycle
+         cld_slf_nonsim(i,s) = cld_slf_nonsim(i,s) + slf_sample(slf_weight,slf_all)
+         cld_slf(i,s) = cld_slf(i,s) + slf_sample(slf_weight,slf_screen)
+         if (t == 0) cycle
+         slf_sum(i,t,:,:) = slf_sum(i,t,:,:) + slf_sample
+         cld_isotm_slf_nonsim(i,t,s) = cld_isotm_slf_nonsim(i,t,s) + slf_sample(slf_weight,slf_all)
+         sadliqxcld_isotm_nonsim(i,t) = sadliqxcld_isotm_nonsim(i,t) + sadliq_grid(i,k)*cld(i,k)
+         sadicexcld_isotm_nonsim(i,t) = sadicexcld_isotm_nonsim(i,t) + sadice_grid(i,k)*cld(i,k)
+         bergoxcld_isotm_nonsim(i,t) = bergoxcld_isotm_nonsim(i,t) + bergo_grid(i,k)*cld(i,k)
+         bergsoxcld_isotm_nonsim(i,t) = bergsoxcld_isotm_nonsim(i,t) + bergso_grid(i,k)*cld(i,k)
+         if (slf_sample(slf_weight,slf_screen) > 0._r8) then
+            cld_isotm_slf(i,t,s) = cld_isotm_slf(i,t,s) + slf_sample(slf_weight,slf_screen)
+            sadliqxcld_isotm(i,t) = sadliqxcld_isotm(i,t) + sadliq_grid(i,k)*cld(i,k)
+            sadicexcld_isotm(i,t) = sadicexcld_isotm(i,t) + sadice_grid(i,k)*cld(i,k)
+            bergoxcld_isotm(i,t) = bergoxcld_isotm(i,t) + bergo_grid(i,k)*cld(i,k)
+            bergsoxcld_isotm(i,t) = bergsoxcld_isotm(i,t) + bergso_grid(i,k)*cld(i,k)
+         end if
+      end do
+   end do
 
    do i=1,ncol
       do pr=1,nprecipbins
@@ -3608,22 +3562,32 @@ subroutine micro_mg_cam_tend_pack(state, ptend, dtime, pbuf, mgncol, mgcols, nle
    call outfld('CLDFSNOW',    cldfsnow,    psetcols, lchnk, avg_subcol_field=use_subcol_microp)
 
    !SLF output - print to history files !zsm, jks
-   call outfld( 'SLFXCLD_ISOTM',        slfxcld_isotm,         pcols,lchnk )
+   call outfld('SLFXCLD_ISOTM_NONSIM', slf_sum(:,:,slf_area,slf_all), pcols, lchnk)
+   call outfld('SLFOLDXCLD_ISOTM_NONSIM', slf_sum(:,:,slf_old,slf_all), pcols, lchnk)
+   call outfld('SLFMASSXCLD_ISOTM_NONSIM', slf_sum(:,:,slf_mass,slf_all), pcols, lchnk)
+   call outfld('CLD_ISOTM_NONSIM', slf_sum(:,:,slf_weight,slf_all), pcols, lchnk)
+   call outfld('SLFXCLD_ISOTM', slf_sum(:,:,slf_area,slf_screen), pcols, lchnk)
+   call outfld('SLFOLDXCLD_ISOTM', slf_sum(:,:,slf_old,slf_screen), pcols, lchnk)
+   call outfld('SLFMASSXCLD_ISOTM', slf_sum(:,:,slf_mass,slf_screen), pcols, lchnk)
+   call outfld('CLD_ISOTM', slf_sum(:,:,slf_weight,slf_screen), pcols, lchnk)
+   call outfld('CT_SLFXCLD_ISOTM', slf_sum(:,:,slf_area,slf_top), pcols, lchnk)
+   call outfld('CT_SLFOLDXCLD_ISOTM', slf_sum(:,:,slf_old,slf_top), pcols, lchnk)
+   call outfld('CT_SLFMASSXCLD_ISOTM', slf_sum(:,:,slf_mass,slf_top), pcols, lchnk)
+   call outfld('CT_CLD_ISOTM', slf_sum(:,:,slf_weight,slf_top), pcols, lchnk)
+   call outfld('CTSTOP_SLFXCLD_ISOTM', slf_sum(:,:,slf_area,slf_stop), pcols, lchnk)
+   call outfld('CTSTOP_SLFOLDXCLD_ISOTM', slf_sum(:,:,slf_old,slf_stop), pcols, lchnk)
+   call outfld('CTSTOP_SLFMASSXCLD_ISOTM', slf_sum(:,:,slf_mass,slf_stop), pcols, lchnk)
+   call outfld('CTSTOP_CLD_ISOTM', slf_sum(:,:,slf_weight,slf_stop), pcols, lchnk)
+
    call outfld( 'SADLIQXCLD_ISOTM',     sadliqxcld_isotm,      pcols,lchnk )
    call outfld( 'SADICEXCLD_ISOTM',     sadicexcld_isotm,      pcols,lchnk )
    call outfld( 'BERGOXCLD_ISOTM',      bergoxcld_isotm,       pcols,lchnk )
    call outfld( 'BERGSOXCLD_ISOTM',     bergsoxcld_isotm,      pcols,lchnk )
-   call outfld( 'CLD_ISOTM',            cld_isotm,             pcols,lchnk )
 
-   call outfld( 'CT_SLFXCLD_ISOTM',     ct_slfxcld_isotm,      pcols,lchnk ) ! jks normalized to cloud amount
-   call outfld( 'CT_CLD_ISOTM',         ct_cld_isotm,          pcols,lchnk ) ! jks
-
-   call outfld( 'SLFXCLD_ISOTM_NONSIM',        slfxcld_isotm_nonsim,        pcols,lchnk )
    call outfld( 'SADLIQXCLD_ISOTM_NONSIM',     sadliqxcld_isotm_nonsim,     pcols,lchnk )
    call outfld( 'SADICEXCLD_ISOTM_NONSIM',     sadicexcld_isotm_nonsim,     pcols,lchnk )
    call outfld( 'BERGOXCLD_ISOTM_NONSIM',      bergoxcld_isotm_nonsim,      pcols,lchnk )
    call outfld( 'BERGSOXCLD_ISOTM_NONSIM',     bergsoxcld_isotm_nonsim,     pcols,lchnk )
-   call outfld( 'CLD_ISOTM_NONSIM',            cld_isotm_nonsim,            pcols,lchnk )
 
    call outfld( 'CLD_SLF',                      cld_slf,              pcols,lchnk )
    call outfld( 'CLD_ISOTM_SLF',                cld_isotm_slf,        pcols,lchnk )

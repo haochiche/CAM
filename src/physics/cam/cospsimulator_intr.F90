@@ -73,7 +73,7 @@ module cospsimulator_intr
   ! jks COSP backpack for slf_isotherms:
   integer           :: nisotherms_mpc, k
   real(r8), target  :: isotherms_mpc_midpoints(9) ! temp midpoints of cuz cloud phase output (9)
-  real(r8)         :: isotherms_mpc_bounds(2,9)  ! temp bounds for cuz outputs (2,9)
+  real(r8), target  :: isotherms_mpc_bounds(2,9)  ! temp bounds for cuz outputs (2,9)
   logical           :: slf_isotherms         = .true. ! jks adding isos coord bool
 
 #ifdef USE_COSP
@@ -676,7 +676,7 @@ CONTAINS
     ! jks using namelist option to add new history coordinate for SLF by isotherm
     if (slf_isotherms) then ! doesn't seem to give the midpoints values, but I guess that's ok.
       call add_hist_coord('isotherms_mpc', nisotherms_mpc,                                                 &
-         'mixed-phase cloud isotherms (data within 1.0C)', 'C',                                            &
+         'mixed-phase cloud isotherms (data within 1.0C)', 'K',                                            &
          isotherms_mpc_midpoints, bounds_name='isotherms_mpc_bounds', bounds=isotherms_mpc_bounds)
     end if
 
